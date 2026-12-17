@@ -9,10 +9,25 @@ Fast pure-Python prime factorisation for batches of up to 128 integers
 integer: its prime factors in non-decreasing order, space-separated,
 with multiplicity.
 
-Algorithm: trial division by the primes below 1000, deterministic
-Miller-Rabin for `< 2^64` (bases 2, 325, 9375, 28178, 450775, 9780504,
-1795265022), and Pollard's rho with Brent cycle search and batched gcd.
-Duplicate inputs are cached. Standard library only; deterministic output.
+Algorithm:
+
+- Trial division by the primes below 1000, done for large inputs as one
+  gcd against their primorial plus extraction of the gcd's factors.
+- Deterministic Miller-Rabin: first prime bases below their strong-
+  pseudoprime thresholds, otherwise the seven bases known to decide
+  every `n < 2^64`. Cofactors below `1009^2` after trial division are
+  prime outright.
+- Pollard's rho with Brent cycle search and batched gcd (batch 128,
+  q reduction deferred 8 steps, loops unrolled by 8). Each composite
+  cofactor first runs solo Brent rounds up to `r = 256`; survivors are
+  grouped three at a time (pairwise coprime, largest first) and their
+  rho walks are packed into one integer by the Chinese remainder
+  theorem, so one big-integer iteration advances three walks while the
+  Python loop cost is shared. Lanes that finish drop out with the
+  remaining lanes' Brent state preserved.
+
+Duplicates and repeated cofactors are cached. Standard library only;
+deterministic output (starts and polynomials derive from the input).
 
 Run as the grader does: `python3 -P -s main.py` with the input/output
 directory environment variables set.
